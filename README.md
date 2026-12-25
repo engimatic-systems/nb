@@ -8,7 +8,7 @@ on a separate Git branch, follow the [Git guide](docs/git.md) instead.
 ```sh
 mkdir notebook
 nb add note -m 'The Terraform plan showed a replacement.'
-nb search 'terraform plan' | nb timeline | nb show
+nb search 'terraform plan' < /dev/null | nb timeline | nb show
 ```
 
 `add` supplies the ID and recording time. You can find the note again
@@ -40,7 +40,7 @@ stage of the pipeline. A subshell keeps that choice local.
 ```sh
 (
   export NB_DIR="$HOME/notes/notebook"
-  nb search calibration | nb timeline | nb show
+  nb search calibration < /dev/null | nb timeline | nb show
 )
 ```
 
@@ -167,7 +167,7 @@ Use `-` to force stdin even on a terminal or /dev/null. An empty selection
 stays empty. Filtering preserves order and repetitions. For example:
 
 ```sh
-nb find subjects:optics | nb find type:meeting | nb timeline | tail -n 5 | nb show
+nb find subjects:optics < /dev/null | nb find type:meeting | nb timeline | tail -n 5 | nb show
 ```
 
 Diagnostics go to stderr. Status 1 signals incomplete results, including
