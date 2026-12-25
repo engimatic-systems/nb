@@ -1,7 +1,18 @@
-# nb
+# nb — nota bene
 
-A chronological research notebook made of ordinary Markdown files.
-Install with Python 3.11 or later on macOS or Linux. From this directory:
+A chronological notebook made of ordinary Markdown files.
+
+```sh
+nb add note -m 'The Terraform plan showed a replacement.'
+nb search 'terraform plan' | nb timeline | nb show
+```
+
+`add` supplies the ID and recording time. You can find the note again
+by any phrase in its body. Use `nb help WORD` for examples of each built-in.
+
+## Install
+
+Use Python 3.11 or later on macOS or Linux. From this directory, run
 
 ```sh
 python3 -m venv .venv
@@ -17,7 +28,7 @@ environment with its bin directory on PATH. Run `python -m unittest discover -s 
 
 An explicit NB_DIR names an existing directory. Otherwise nb chooses the
 nearest notebook/ directory from the current directory upward. A missing
-store is an error. Help works anywhere.
+store is an error. Built-in help works anywhere.
 
 An executable nb-WORD on PATH takes precedence over the built-in WORD.
 It receives the remaining arguments, the original standard streams, an
@@ -110,25 +121,32 @@ cat "$scratch/after"
 
 ## Composing the words
 
-* `nb add TYPE FIELD:VALUE ...` reads a UTF-8 Markdown body. Repeat a
+* `nb add TYPE [FIELD:VALUE ...] [-m TEXT]` reads a UTF-8 Markdown body
+  from stdin by default. With `-m` or `--message` it takes the literal
+  argument as the body and leaves stdin alone. Command arguments can
+  appear in process listings and shell history. Repeat a
   custom field to create a list. Known collections remain lists even with
   one argument. `nb add --stdin` imports a complete document. Both supply
   missing IDs and recording times and print one full ID on success.
   Generated headers use inline lists such as `subjects: [optics, '?']`.
   Long lists can wrap. Both inline and block lists are readable. Imports
   with an ID and recording time preserve the original document byte for byte.
+* `nb search 'red lamp'` matches a literal phrase anywhere in the Markdown
+  body, ignoring case. The YAML header is excluded. Pipe through another
+  search to require two phrases anywhere in the same note. Use
+  `nb search -- --help` to match the literal text `--help`.
 * `nb find 'subjects:optics|glass' '~chapter:007'` requires every clause
   to match. Alternatives match a scalar or any list member. Negation
   includes missing fields. Without predicates it preserves the selection.
 * `nb timeline` sorts by the instant recorded, oldest first, then full ID.
-  A superseded entry remains visible. Both find and timeline default to
-  the whole notebook on a terminal or /dev/null. Initial find order is
-  relative path order.
+  A superseded entry remains visible.
 * `nb show` outputs the original documents with a blank line between
   them. It needs an explicit selection. Arguments to show and timeline
   prefer exact IDs, then unique prefixes, with or without nb-.
 
-A pipe or redirected file supplies a selection, one full ID per line.
+With a terminal or `/dev/null`, `search`, `find` and `timeline` start from
+the whole notebook in relative path order. A pipe or redirected file
+supplies a selection, one full ID per line.
 Use `-` to force stdin even on a terminal or /dev/null. An empty selection
 stays empty. Filtering preserves order and repetitions. For example:
 
@@ -143,4 +161,19 @@ failed operation. Use pipefail to notice errors in earlier stages.
 Writes use a directory lock and atomic hard links on a local POSIX
 filesystem. Writers using nb serialize across dates and never overwrite
 an entry. Resolve scan errors before adding entries. Editors and external
-plugins must coordinate their own writes. Nothing commits files to Git.
+plugins must coordinate their own writes.
+
+## Optional Git commits
+
+By default `nb add` needs only a directory. To commit every new note
+in a linked `notebook/` worktree, put `commit_branch = "notebook"` in
+`.nb.toml` alongside that directory. Set the value to the expected branch.
+Metamono enables this in its [project settings](../../.nb.toml).
+
+For both forms of `add`, nb verifies the worktree belongs to the parent
+repository and is on that branch. It holds the writer lock through the
+commit and prints the ID only on success. Other staged changes stay
+staged. If a commit fails after publication, stderr gives the saved
+path and ID. Recover that file as described in the
+[store guide](../../docs/notebook-store.md#automatic-commits-and-recovery).
+Backups and pushes are separate operations.

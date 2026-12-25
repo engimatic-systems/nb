@@ -1,4 +1,4 @@
-"""Share selection semantics across find, timeline and show."""
+"""Compose notebook operations over streams of entry IDs."""
 
 import os
 import re
@@ -61,6 +61,17 @@ def select(root: Path, args: list[str], *, allow_all: bool = True) -> tuple[list
 def emit_ids(entries: Iterable[Entry]) -> None:
     for entry in entries:
         print(entry.id)
+
+
+def search(root: Path, args: list[str]) -> int:
+    if args[:1] == ["--"]:
+        args = args[1:]
+    if not args or not args[0] or args[1:] not in ([], ["-"]):
+        raise ValueError("usage: nb search [--] TEXT [-]")
+    text = args[0].casefold()
+    entries, status = select(root, args[1:])
+    emit_ids(entry for entry in entries if text in entry.body.casefold())
+    return status
 
 
 def find(root: Path, args: list[str]) -> int:

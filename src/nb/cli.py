@@ -7,23 +7,18 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from .selection import find, show, timeline
+from .help import HELP, WORD_HELP
+from .selection import find, search, show, timeline
 from .writer import add
 
 Word = Callable[[Path, list[str]], int]
-WORDS: dict[str, Word] = {"add": add, "find": find, "timeline": timeline, "show": show}
-HELP = """Usage: nb [super] WORD [ARG ...]
-       nb help
-
-  add TYPE [FIELD:VALUE ...]   Read Markdown from stdin and print its new ID
-  add --stdin                  Import Markdown with YAML frontmatter
-  find [[~]FIELD:A|B ...]      Filter IDs or search the notebook
-  timeline [ID ...]            Order by recording time, then ID
-  show ID ...                  Print complete documents in selection order
-
-Use - to force selection from stdin. Pipes and files supply full IDs.
-Set NB_DIR or work inside a project with a notebook/ directory.
-An executable nb-WORD on PATH wins unless you use super."""
+WORDS: dict[str, Word] = {
+    "add": add,
+    "search": search,
+    "find": find,
+    "timeline": timeline,
+    "show": show,
+}
 
 
 def discover() -> Path:
@@ -44,6 +39,11 @@ def dispatch(args: list[str]) -> int:
     builtin = args[:1] == ["super"]
     if builtin:
         args = args[1:]
+    if args[:1] == ["help"] and len(args) > 1:
+        if len(args) != 2:
+            raise ValueError("usage: nb help [WORD]")
+        builtin = True
+        args = [args[1], "--help"]
     if not args or args[0] in ("help", "-h", "--help"):
         print(HELP)
         return 0
@@ -60,7 +60,7 @@ def dispatch(args: list[str]) -> int:
     if name not in WORDS:
         raise ValueError(f"unknown word: {name}")
     if rest[:1] in (["--help"], ["-h"]):
-        print(HELP)
+        print(WORD_HELP[name])
         return 0
     return WORDS[name](discover(), rest)
 

@@ -10,6 +10,14 @@ from nb.writer import write
 
 
 class WriterTest(NotebookTest):
+    def test_message(self) -> None:
+        text = "first: 光\n\n$PATH | 'quote'\n"
+        identity = self.nb("add", "note", "subjects:lab", "-m", text, "subjects:glass")
+        self.assertEqual(self.nb("find", "subjects:lab", "subjects:glass"), identity)
+        self.assertEqual(Entry.read(self.nb("show", data=identity).decode()).body, text)
+        other = self.nb("add", "note", "--message", "--help", data=b"ignored")
+        self.assertEqual(Entry.read(self.nb("show", data=other).decode()).body, "--help")
+
     def test_add(self) -> None:
         identity = self.nb(
             "add",
@@ -76,6 +84,10 @@ class WriterTest(NotebookTest):
             ["meeting", "recorded:yesterday"],
             ["--stdin", "x"],
             ["meeting", "type:other"],
+            ["note", "-m"],
+            ["note", "-m", ""],
+            ["note", "-m", "first", "--message", "second"],
+            ["--stdin", "-m", "mixed"],
             ["note", "references:wrong"],
             [],
         ):

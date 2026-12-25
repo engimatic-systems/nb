@@ -9,14 +9,24 @@ from pathlib import Path
 
 import yaml
 
+from .commits import auto_commit, commit
 from .entries import COLLECTIONS, FIELD, Catalog, Entry, Fields, new_id, parse
 
 
-def arguments(args: list[str]) -> Fields:
+def arguments(args: list[str]) -> tuple[Fields, str | None]:
     if not args or args[0].startswith("-"):
-        raise ValueError("usage: nb add TYPE [FIELD:VALUE ...] or nb add --stdin")
+        raise ValueError("usage: nb add TYPE [FIELD:VALUE ...] [-m TEXT] or nb add --stdin")
     fields: Fields = {"type": args[0]}
-    for arg in args[1:]:
+    message = None
+    rest = iter(args[1:])
+    for arg in rest:
+        if arg in ("-m", "--message"):
+            if message is not None:
+                raise ValueError("supply only one message")
+            message = next(rest, None)
+            if not message:
+                raise ValueError(f"{arg} requires a message")
+            continue
         key, sep, value = arg.partition(":")
         if not sep or not FIELD.fullmatch(key):
             raise ValueError(f"invalid field argument: {arg!r}")
@@ -28,7 +38,7 @@ def arguments(args: list[str]) -> Fields:
                 fields[key] = [previous, value]
             else:
                 previous.append(value)
-    return fields
+    return fields, message
 
 
 def format_header(fields: Fields) -> str:
@@ -40,7 +50,7 @@ def format_header(fields: Fields) -> str:
     )
 
 
-def publish(root: Path, entry: Entry) -> None:
+def publish(root: Path, entry: Entry) -> Path:
     directory = root
     for component in entry.folder.parts:
         directory /= component
@@ -59,7 +69,7 @@ def publish(root: Path, entry: Entry) -> None:
         while True:
             try:
                 os.link(temp.name, target)
-                return
+                return target
             except FileExistsError:
                 suffix += 1
                 target = directory / f"{stem}-{suffix}.md"
@@ -88,7 +98,10 @@ def write(root: Path, fields: Fields, body: str, original: str | None = None) ->
         entry = Entry.read(document)
         if entry.id in catalog.entries:
             raise ValueError(f"duplicate ID {entry.id}")
-        publish(root, entry)
+        committing = auto_commit(root)
+        path = publish(root, entry)
+        if committing:
+            commit(root, path, entry.id)
         return entry.id
     finally:
         os.close(fd)
@@ -100,7 +113,7 @@ def add(root: Path, args: list[str]) -> int:
         original = sys.stdin.buffer.read().decode("utf-8")
         fields, body = parse(original)
     else:
-        fields = arguments(args)
-        body = sys.stdin.buffer.read().decode("utf-8")
+        fields, message = arguments(args)
+        body = message if message is not None else sys.stdin.buffer.read().decode("utf-8")
     print(write(root, fields, body, original))
     return 0

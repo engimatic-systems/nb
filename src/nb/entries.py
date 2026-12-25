@@ -100,6 +100,12 @@ class Entry:
         return cls(identity, timestamp(fields, "recorded"), fields, document)
 
     @property
+    def body(self) -> str:
+        header = DOCUMENT.match(self.document)
+        assert header is not None  # Already checked by parse.
+        return self.document[header.end() :]
+
+    @property
     def folder(self) -> Path:
         return Path(self.recorded.date().isoformat().replace("-", "/"))
 

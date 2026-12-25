@@ -18,6 +18,25 @@ class SelectionTest(NotebookTest):
         self.c = self.write("c.md", "nb-moon", date="2025-03-05T19:00:00+08:00")
         self.all = b"nb-sun\nnb-star\nnb-moon\n"
 
+    def test_search_body(self) -> None:
+        self.write("d.md", "nb-lab", body="Die Straße. [Optics] --help\n")
+        self.assertEqual(self.nb("search", "STRASSE. [optics]"), b"nb-lab\n")
+        self.assertEqual(self.nb("search", "光"), b"nb-sun\n")
+        self.assertEqual(self.nb("search", "optics"), b"nb-lab\n")
+        self.assertEqual(self.nb("search", ".*"), b"")
+        self.assertEqual(self.nb("search", "--", "--help"), b"nb-lab\n")
+        for args in ([], [""], ["two", "words"], ["--"]):
+            self.nb("search", *args, code=2)
+
+    def test_search_selection(self) -> None:
+        ids = b"nb-moon\nnb-star\nnb-sun\nnb-moon\n"
+        matches = self.nb("search", "# note", data=ids)
+        self.assertEqual(matches, b"nb-moon\nnb-star\nnb-moon\n")
+        self.assertEqual(self.nb("find", "subjects:lab", data=matches), b"nb-star\n")
+        self.assertEqual(self.nb("search", "note", data=b""), b"")
+        self.assertEqual(self.nb("search", "note", "-"), b"")
+        self.assertEqual(self.nb("search", "note", data=b"bad\nnb-moon\n", code=1), b"nb-moon\n")
+
     def test_filter(self) -> None:
         self.assertEqual(self.nb("find"), self.all)
         self.assertEqual(self.nb("find", "slug:light"), b"nb-sun\nnb-star\n")
