@@ -2,13 +2,19 @@
 
 A chronological notebook made of ordinary Markdown files.
 
+After [installing](#install), start in a fresh directory. To keep notes
+on a separate Git branch, follow the [Git guide](docs/git.md) instead.
+
 ```sh
+mkdir notebook
 nb add note -m 'The Terraform plan showed a replacement.'
 nb search 'terraform plan' | nb timeline | nb show
 ```
 
 `add` supplies the ID and recording time. You can find the note again
 by any phrase in its body. Use `nb help WORD` for examples of each built-in.
+See [Using nb with an agent](docs/agents.md) for a standing instruction
+and the optional [`$nb` skill](skills/nb/SKILL.md).
 
 ## Install
 
@@ -21,14 +27,22 @@ export PATH="$PWD/.venv/bin:$PATH"
 nb --help
 ```
 
-In Metamono, `mise run nb:install` installs the CLI as a uv tool.
-For development, install `python -m pip install -e '.[dev]'` in a virtual
-environment with its bin directory on PATH. Run `python -m unittest discover -s tests`,
-`mypy src tests` and `ruff check`. Tests use temporary directories.
+Alternatively, run `uv tool install .` for a user installation.
+For development and testing see [AGENTS.md](AGENTS.md).
 
 An explicit NB_DIR names an existing directory. Otherwise nb chooses the
 nearest notebook/ directory from the current directory upward. A missing
 store is an error. Built-in help works anywhere.
+
+When using a notebook from another project, set `NB_DIR` for every
+stage of the pipeline. A subshell keeps that choice local.
+
+```sh
+(
+  export NB_DIR="$HOME/notes/notebook"
+  nb search calibration | nb timeline | nb show
+)
+```
 
 An executable nb-WORD on PATH takes precedence over the built-in WORD.
 It receives the remaining arguments, the original standard streams, an
@@ -54,7 +68,9 @@ chapter: 007
 We understood that both lamps need replacing. Lab notes, page 8.
 ```
 
-A later correction in `2025/03/06/update.md` keeps the first account citable.
+`recorded` is when the account entered the notebook. `occurred` is when
+the event happened. Omit it if the time is unknown. A later correction
+in `2025/03/06/update.md` keeps the first account citable.
 
 ```markdown
 ---
@@ -168,12 +184,12 @@ plugins must coordinate their own writes.
 By default `nb add` needs only a directory. To commit every new note
 in a linked `notebook/` worktree, put `commit_branch = "notebook"` in
 `.nb.toml` alongside that directory. Set the value to the expected branch.
-Metamono enables this in its [project settings](../../.nb.toml).
+See [Git setup and recovery](docs/git.md) for an example.
 
 For both forms of `add`, nb verifies the worktree belongs to the parent
 repository and is on that branch. It holds the writer lock through the
 commit and prints the ID only on success. Other staged changes stay
 staged. If a commit fails after publication, stderr gives the saved
 path and ID. Recover that file as described in the
-[store guide](../../docs/notebook-store.md#automatic-commits-and-recovery).
+[store guide](docs/git.md#automatic-commits-and-recovery).
 Backups and pushes are separate operations.
