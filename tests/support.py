@@ -1,13 +1,16 @@
 """Exercise the installed command with a private PATH and notebook."""
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-NB = Path(sys.executable).parent / "nb"
+BASE_PATH = os.environ.get("PATH") or "/usr/bin:/bin"
+_LOCAL_NB = Path(sys.executable).parent / "nb"
+NB = _LOCAL_NB if _LOCAL_NB.exists() else Path(shutil.which("nb") or _LOCAL_NB)
 
 
 class NotebookTest(unittest.TestCase):
@@ -17,7 +20,7 @@ class NotebookTest(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.root = self.home / "notebook"
         self.root.mkdir()
-        self.env = dict(os.environ, PATH=f"{self.home}:/usr/bin:/bin", NB_DIR=str(self.root))
+        self.env = dict(os.environ, PATH=f"{self.home}:{BASE_PATH}", NB_DIR=str(self.root))
 
     def nb(self, *args: str, data: bytes | None = None, code: int = 0) -> bytes:
         result = subprocess.run(

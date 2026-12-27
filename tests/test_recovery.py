@@ -1,9 +1,10 @@
 """Run the published example against the installed CLI in an empty directory."""
 
+import shutil
 import subprocess
 from pathlib import Path
 
-from support import NB, NotebookTest
+from support import BASE_PATH, NB, NotebookTest
 
 
 class RecoveryTest(NotebookTest):
@@ -11,9 +12,10 @@ class RecoveryTest(NotebookTest):
         readme = (Path(__file__).parents[1] / "README.md").read_text()
         section = readme.split("## Recover a conversation", 1)[1]
         script = section.split("```sh\n", 1)[1].split("\n```", 1)[0]
-        env = dict(self.env, PATH=f"{NB.parent}:/usr/bin:/bin", TMPDIR=str(self.home))
+        bash = shutil.which("bash") or "/bin/bash"
+        env = dict(self.env, PATH=f"{NB.parent}:{BASE_PATH}", TMPDIR=str(self.home))
         result = subprocess.run(
-            ["/bin/bash", "-euo", "pipefail", "-c", script],
+            [bash, "-euo", "pipefail", "-c", script],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             cwd=self.home,
